@@ -66,12 +66,12 @@ data class Cheque(
 )
 
 class DbConverters {
-    @TypeConverter fun txToString(v: TxType) = v.name
-    @TypeConverter fun stringToTx(v: String) = TxType.valueOf(v)
-    @TypeConverter fun statusToString(v: ChequeStatus) = v.name
-    @TypeConverter fun stringToStatus(v: String) = runCatching { ChequeStatus.valueOf(v) }.getOrDefault(ChequeStatus.PENDING)
-    @TypeConverter fun chequeTypeToString(v: ChequeType) = v.name
-    @TypeConverter fun stringToChequeType(v: String) = runCatching { ChequeType.valueOf(v) }.getOrDefault(ChequeType.RECEIVABLE)
+    @TypeConverter fun txToString(v: TxType): String = v.name
+    @TypeConverter fun stringToTx(v: String): TxType = TxType.valueOf(v)
+    @TypeConverter fun statusToString(v: ChequeStatus): String = v.name
+    @TypeConverter fun stringToStatus(v: String): ChequeStatus = runCatching { ChequeStatus.valueOf(v) }.getOrDefault(ChequeStatus.PENDING)
+    @TypeConverter fun chequeTypeToString(v: ChequeType): String = v.name
+    @TypeConverter fun stringToChequeType(v: String): ChequeType = runCatching { ChequeType.valueOf(v) }.getOrDefault(ChequeType.RECEIVABLE)
 }
 
 @Dao
@@ -107,7 +107,7 @@ interface AccountingDao {
     @Query("DELETE FROM people") suspend fun clearPeople()
     @Query("DELETE FROM categories") suspend fun clearCategories()
 
-    @Transaction
+    @androidx.room.Transaction
     suspend fun settleCheque(id: Long): Boolean {
         val cheque = chequeById(id) ?: return false
         if (cheque.status != ChequeStatus.PENDING || cheque.settlementTransactionId != null) return false
@@ -128,7 +128,7 @@ interface AccountingDao {
         return markChequeSettled(id, settledStatus, now, transactionId) == 1
     }
 
-    @Transaction
+    @androidx.room.Transaction
     suspend fun replaceAll(backup: BackupData) {
         clearCheques()
         clearTransactions()
@@ -183,7 +183,9 @@ class AccountingRepository(private val dao: AccountingDao) {
     suspend fun addCategory(v: Category) = dao.addCategory(v)
     suspend fun updateCategory(v: Category) = dao.updateCategory(v)
     suspend fun removeCategory(id: Long): Boolean {
-        return if (dao.categoryUsage(id) > 0) { dao.archiveCategory(id); false } else { dao.archiveCategory(id); true }
+        val unused = dao.categoryUsage(id) == 0
+        dao.archiveCategory(id)
+        return unused
     }
     suspend fun replaceAll(data: BackupData) = dao.replaceAll(data)
 }
@@ -191,7 +193,7 @@ class AccountingRepository(private val dao: AccountingDao) {
 @Database(
     entities = [Category::class, Person::class, Transaction::class, Cheque::class],
     version = 2,
-    exportSchema = true
+    exportSchema = false
 )
 @TypeConverters(DbConverters::class)
 abstract class AccountingDatabase : RoomDatabase() {
@@ -211,6 +213,7 @@ abstract class AccountingDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE cheques ADD COLUMN personId INTEGER")
                 db.execSQL("ALTER TABLE cheques ADD COLUMN statusChangedAt INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("ALTER TABLE cheques ADD COLUMN settlementTransactionId INTEGER")
+                db.execSQL("DELETE FROM categories WHERE id NOT IN (SELECT MIN(id) FROM categories GROUP BY name, type)")
                 db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_categories_name_type ON categories(name, type)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_people_name ON people(name)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_transactions_date ON transactions(date)")
