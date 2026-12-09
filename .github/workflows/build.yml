@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: read
-  issues: write
 
 jobs:
   build:
@@ -26,27 +25,8 @@ jobs:
         with:
           gradle-version: '8.7'
       - name: Build debug APK
-        id: compile
-        continue-on-error: true
-        run: |
-          set -o pipefail
-          gradle assembleDebug --stacktrace 2>&1 | tee build.log
-      - name: Publish compiler diagnostics
-        if: steps.compile.outcome == 'failure'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          {
-            echo 'Automated compiler diagnostics for commit `${{ github.sha }}`.'
-            echo
-            echo '```text'
-            grep -E '(^e: | error: |\[ksp\]|What went wrong|Execution failed|Caused by:)' build.log | tail -120
-            echo '```'
-          } > issue-body.md
-          gh issue create --title 'CI compiler diagnostics ${{ github.sha }}' --body-file issue-body.md
-          exit 1
+        run: gradle assembleDebug --stacktrace
       - name: Upload APK
-        if: steps.compile.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: personal-accounting-apk
