@@ -71,6 +71,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -151,7 +152,7 @@ fun String.amount(): Long {
             else -> ch
         }
     }
-    return ascii.filter { it.isDigit() || it == '-' }.toLongOrNull() ?: 0L
+    return ascii.joinToString("").filter { it.isDigit() || it == '-' }.toLongOrNull() ?: 0L
 }
 
 private fun TxType.label(): String = if (this == TxType.INCOME) "دریافتی" else "پرداختی"
@@ -278,7 +279,7 @@ private fun Dashboard(vm: AccountingViewModel, go: (Page) -> Unit) {
             }
         }
         if (transactions.isEmpty()) {
-            item { EmptyState("هنوز تراکنشی ثبت نشده", "اولین دریافت یا پرداخت خود را ثبت کنید.", Icons.Default.ReceiptLong) { go(Page.TRANSACTIONS) } }
+            item { EmptyState("هنوز تراکنشی ثبت نشده", "اولین دریافت یا پرداخت خود را ثبت کنید.", Icons.Default.ReceiptLong, action = { go(Page.TRANSACTIONS) }) }
         } else {
             items(transactions.take(4), key = { "tx-${it.id}" }) { transaction ->
                 TransactionCard(transaction)
