@@ -3,7 +3,9 @@ package ir.niooshablue.personalaccounting
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Calendar
+import java.util.GregorianCalendar
 import java.util.Locale
+import java.util.TimeZone
 
 private val faDigits = charArrayOf('۰','۱','۲','۳','۴','۵','۶','۷','۸','۹')
 private val arDigits = charArrayOf('٠','١','٢','٣','٤','٥','٦','٧','٨','٩')
@@ -33,29 +35,42 @@ object JalaliCalendar {
     val monthNames = listOf("فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند")
 
     fun fromMillis(millis: Long): Date {
-        val c = Calendar.getInstance().apply { timeInMillis = millis }
+        val c = GregorianCalendar().apply { timeInMillis = millis }
         return gregorianToJalali(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH))
     }
 
     fun toMillis(date: Date): Long {
+        require(date.month in 1..12) { "ماه نامعتبر است" }
+        require(date.day in 1..monthLength(date.year, date.month)) { "روز نامعتبر است" }
         val g = jalaliToGregorian(date.year, date.month, date.day)
-        return Calendar.getInstance().apply {
-            set(Calendar.YEAR, g[0]); set(Calendar.MONTH, g[1] - 1); set(Calendar.DAY_OF_MONTH, g[2])
-            set(Calendar.HOUR_OF_DAY, 12); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+        return GregorianCalendar().apply {
+            clear()
+            isLenient = false
+            set(g[0], g[1] - 1, g[2], 12, 0, 0)
         }.timeInMillis
     }
 
-    fun monthLength(year: Int, month: Int): Int = when {
-        month <= 6 -> 31
-        month <= 11 -> 30
-        isLeap(year) -> 30
-        else -> 29
+    fun monthLength(year: Int, month: Int): Int {
+        require(month in 1..12) { "ماه نامعتبر است" }
+        return when {
+            month <= 6 -> 31
+            month <= 11 -> 30
+            isLeap(year) -> 30
+            else -> 29
+        }
     }
 
+    // Derive leap years from the same conversion used for dates. Mixing the
+    // 2820-year arithmetic rule with this conversion misclassified 1403/1404.
     private fun isLeap(year: Int): Boolean {
-        val a = if (year > 0) year - 474 else year - 473
-        val b = 474 + Math.floorMod(a, 2820)
-        return Math.floorMod((b + 38) * 682, 2816) < 682
+        fun startOfYear(jy: Int): Long {
+            val g = jalaliToGregorian(jy, 1, 1)
+            return GregorianCalendar(TimeZone.getTimeZone("UTC")).apply {
+                clear()
+                set(g[0], g[1] - 1, g[2], 0, 0, 0)
+            }.timeInMillis
+        }
+        return (startOfYear(year + 1) - startOfYear(year)) / 86_400_000L == 366L
     }
 
     private fun gregorianToJalali(gy: Int, gm: Int, gd: Int): Date {

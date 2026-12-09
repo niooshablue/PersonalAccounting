@@ -14,11 +14,19 @@ class ReportsTest {
                 Transaction(title = "رستوران", amount = 2_000_000, type = TxType.EXPENSE, category = "خوراک")
             )
         )
-        assertEquals(20_000_000, report.income)
-        assertEquals(6_000_000, report.expense)
-        assertEquals(14_000_000, report.net)
+        assertEquals(20_000_000L, report.income)
+        assertEquals(6_000_000L, report.expense)
+        assertEquals(14_000_000L, report.net)
         assertEquals("خوراک", report.expenseByCategory.first().name)
-        assertEquals(5_000_000, report.expenseByCategory.first().amount)
+        assertEquals(5_000_000L, report.expenseByCategory.first().amount)
         assertTrue(report.expenseByCategory.first().share > 0.83f)
+    }
+
+    @Test fun `empty report does not divide by zero`() {
+        val report = buildFinancialReport(emptyList())
+        assertEquals(0L, report.income)
+        assertEquals(0L, report.expense)
+        assertEquals(0L, report.net)
+        assertTrue(report.expenseByCategory.isEmpty())
     }
 }

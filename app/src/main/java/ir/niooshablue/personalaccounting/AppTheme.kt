@@ -1,5 +1,6 @@
 package ir.niooshablue.personalaccounting
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -80,7 +81,10 @@ private val AppTypography = Typography(
 )
 
 @Composable
-fun PersonalAccountingTheme(darkTheme: Boolean, content: @Composable () -> Unit) {
+fun PersonalAccountingTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    content: @Composable () -> Unit
+) {
     MaterialTheme(
         colorScheme = if (darkTheme) DarkColors else LightColors,
         typography = AppTypography,
