@@ -2,7 +2,7 @@ name: Build Android APK
 
 on:
   push:
-    branches: [ main, feature/complete-mvp ]
+    branches: [ main, feature/complete-mvp, feature/modern-ui-jalali ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
