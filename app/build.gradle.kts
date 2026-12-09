@@ -8,13 +8,15 @@ plugins {
 android {
     namespace = "ir.niooshablue.personalaccounting"
     compileSdk = 34
+
     defaultConfig {
         applicationId = "ir.niooshablue.personalaccounting"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
     }
+
     buildTypes {
         release {
             isMinifyEnabled = false

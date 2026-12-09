@@ -1,100 +1,37 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package ir.niooshablue.personalaccounting
 
 import android.app.Application
-import android.content.Context
-import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.CallMade
-import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Done
-import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PeopleAlt
-import androidx.compose.material.icons.filled.ReceiptLong
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.Wallet
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
-import java.io.File
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -110,114 +47,79 @@ class MainActivity : ComponentActivity() {
 }
 
 enum class Page(val title: String) {
-    DASHBOARD("خانه"),
-    TRANSACTIONS("تراکنش‌ها"),
-    CHEQUES("چک‌ها"),
-    PEOPLE("اشخاص"),
-    CATEGORIES("دسته‌ها"),
-    REPORTS("گزارش‌ها")
+    HOME("خانه"), TRANSACTIONS("تراکنش"), CHEQUES("چک‌ها"), PEOPLE("اشخاص"), REPORT("گزارش")
 }
 
-private object AppColors {
-    val ink = Color(0xFF152A32)
-    val muted = Color(0xFF718187)
-    val canvas = Color(0xFFF4F7F6)
-    val surface = Color(0xFFFFFFFF)
-    val border = Color(0xFFE5ECE9)
-    val primary = Color(0xFF176B5B)
-    val primaryDark = Color(0xFF104C43)
-    val mint = Color(0xFFE6F4EF)
-    val green = Color(0xFF168461)
-    val greenSoft = Color(0xFFE9F6EF)
-    val red = Color(0xFFC85B57)
-    val redSoft = Color(0xFFFFEFED)
-    val amber = Color(0xFFB47B21)
-    val amberSoft = Color(0xFFFFF5DF)
-    val blue = Color(0xFF587AA4)
-    val blueSoft = Color(0xFFEDF3FA)
-    val chart = listOf(
-        Color(0xFF176B5B), Color(0xFF4F91A1), Color(0xFFD5A552),
-        Color(0xFF9D78A8), Color(0xFF6D8C70), Color(0xFFCC776B)
-    )
-}
+private val Brand = Color(0xFF006B5F)
+private val IncomeColor = Color(0xFF176B45)
+private val ExpenseColor = Color(0xFFB3261E)
+private val LightColors = lightColorScheme(
+    primary = Brand,
+    background = Color(0xFFF7F8FA),
+    surface = Color.White,
+    onSurface = Color(0xFF17212B),
+    error = ExpenseColor
+)
+private val DarkColors = darkColorScheme(
+    primary = Color(0xFF75D8C6),
+    background = Color(0xFF111816),
+    surface = Color(0xFF18211F),
+    onSurface = Color(0xFFE7EFEC),
+    error = Color(0xFFFFB4AB)
+)
+private val numberFormat = NumberFormat.getNumberInstance(Locale("fa", "IR"))
 
-private val moneyFormatter = NumberFormat.getNumberInstance(Locale("fa", "IR"))
-fun Long.money(): String = "${moneyFormatter.format(this)} تومان"
-fun Long.dateText(): String = SimpleDateFormat("yyyy/MM/dd", Locale("fa", "IR")).format(Date(this))
-fun String.amount(): Long {
-    val ascii = map { ch ->
-        when (ch) {
-            in '\u06F0'..'\u06F9' -> ('0'.code + ch.code - '\u06F0'.code).toChar()
-            in '\u0660'..'\u0669' -> ('0'.code + ch.code - '\u0660'.code).toChar()
-            else -> ch
-        }
+private fun Long.money(): String = "${numberFormat.format(this)} تومان"
+private fun Long.dateText(): String = SimpleDateFormat("yyyy/MM/dd", Locale("fa", "IR")).format(Date(this))
+private fun String.amountValue(): Long = map { char ->
+    when (char) {
+        in '۰'..'۹' -> ('0'.code + char.code - '۰'.code).toChar()
+        in '٠'..'٩' -> ('0'.code + char.code - '٠'.code).toChar()
+        else -> char
     }
-    return ascii.joinToString("").filter { it.isDigit() || it == '-' }.toLongOrNull() ?: 0L
-}
-
-private fun TxType.label(): String = if (this == TxType.INCOME) "دریافتی" else "پرداختی"
-private fun ChequeStatus.label(): String = when (this) {
-    ChequeStatus.PENDING -> "در انتظار وصول"
+}.joinToString("").filter(Char::isDigit).toLongOrNull() ?: 0L
+private fun TxType.fa(): String = if (this == TxType.INCOME) "دریافت" else "پرداخت"
+private fun ChequeStatus.fa(): String = when (this) {
+    ChequeStatus.PENDING -> "در انتظار"
     ChequeStatus.CLEARED -> "وصول‌شده"
-    ChequeStatus.BOUNCED -> "برگشت‌خورده"
+    ChequeStatus.PAID -> "پرداخت‌شده"
+    ChequeStatus.BOUNCED -> "برگشتی"
     ChequeStatus.CANCELLED -> "لغوشده"
 }
 
 @Composable
 fun AccountingApp(vm: AccountingViewModel = viewModel()) {
-    var page by remember { mutableStateOf(Page.DASHBOARD) }
-    MaterialTheme(
-        colorScheme = lightColorScheme(
-            primary = AppColors.primary,
-            onPrimary = Color.White,
-            secondary = AppColors.green,
-            background = AppColors.canvas,
-            surface = AppColors.surface,
-            onSurface = AppColors.ink,
-            error = AppColors.red
-        )
-    ) {
+    var page by remember { mutableStateOf(Page.HOME) }
+    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) DarkColors else LightColors) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             Scaffold(
-                containerColor = AppColors.canvas,
                 bottomBar = {
-                    NavigationBar(
-                        containerColor = AppColors.surface,
-                        tonalElevation = 0.dp
-                    ) {
+                    NavigationBar {
                         val destinations = listOf(
-                            Page.DASHBOARD to Icons.Default.Home,
+                            Page.HOME to Icons.Default.Home,
                             Page.TRANSACTIONS to Icons.Default.ReceiptLong,
                             Page.CHEQUES to Icons.Default.AccountBalanceWallet,
-                            Page.PEOPLE to Icons.Default.PeopleAlt,
-                            Page.REPORTS to Icons.Default.BarChart
+                            Page.PEOPLE to Icons.Default.People,
+                            Page.REPORT to Icons.Default.BarChart
                         )
                         destinations.forEach { (destination, icon) ->
                             NavigationBarItem(
                                 selected = page == destination,
                                 onClick = { page = destination },
                                 icon = { Icon(icon, contentDescription = destination.title) },
-                                label = { Text(destination.title, fontSize = 11.sp) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = AppColors.primary,
-                                    selectedTextColor = AppColors.primary,
-                                    indicatorColor = AppColors.mint,
-                                    unselectedIconColor = AppColors.muted,
-                                    unselectedTextColor = AppColors.muted
-                                )
+                                label = { Text(destination.title, fontSize = 11.sp) }
                             )
                         }
                     }
                 }
             ) { padding ->
-                Box(Modifier.fillMaxSize().padding(padding)) {
+                Box(Modifier.padding(padding).fillMaxSize()) {
                     when (page) {
-                        Page.DASHBOARD -> Dashboard(vm, go = { page = it })
+                        Page.HOME -> HomeScreen(vm) { page = it }
                         Page.TRANSACTIONS -> TransactionsScreen(vm)
                         Page.CHEQUES -> ChequesScreen(vm)
                         Page.PEOPLE -> PeopleScreen(vm)
-                        Page.CATEGORIES -> CategoriesScreen(vm)
-                        Page.REPORTS -> ReportsScreen(vm)
+                        Page.REPORT -> ReportScreen(vm)
                     }
                 }
             }
@@ -226,612 +128,292 @@ fun AccountingApp(vm: AccountingViewModel = viewModel()) {
 }
 
 @Composable
-private fun Dashboard(vm: AccountingViewModel, go: (Page) -> Unit) {
-    val transactions by vm.transactions.collectAsState()
-    val cheques by vm.cheques.collectAsState()
-    val income = transactions.filter { it.type == TxType.INCOME }.sumOf { it.amount }
-    val expense = transactions.filter { it.type == TxType.EXPENSE }.sumOf { it.amount }
-    val balance = income - expense
-    val pending = cheques.filter { it.status == ChequeStatus.PENDING }
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
-    ) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                Column {
-                    Text("سلام، خوش آمدید", color = AppColors.muted, style = MaterialTheme.typography.bodyMedium)
-                    Spacer(Modifier.height(3.dp))
-                    Text("حسابداری شخصی", color = AppColors.ink, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                }
-                IconBadge(icon = Icons.Default.Wallet, tint = AppColors.primary, background = AppColors.mint, size = 48.dp)
-            }
-        }
-        item { BalanceHero(balance, transactionCount = transactions.size) }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                FinanceStatCard("دریافتی‌ها", income.money(), AppColors.green, AppColors.greenSoft, Icons.Default.ArrowDownward, Modifier.weight(1f))
-                FinanceStatCard("پرداختی‌ها", expense.money(), AppColors.red, AppColors.redSoft, Icons.Default.ArrowUpward, Modifier.weight(1f))
-            }
-        }
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                Text("دسترسی سریع", color = AppColors.ink, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                Text("ثبت آسان", color = AppColors.muted, style = MaterialTheme.typography.labelMedium)
-            }
-        }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                QuickAction("تراکنش", Icons.Default.SwapHoriz, AppColors.primary, AppColors.mint, Modifier.weight(1f)) { go(Page.TRANSACTIONS) }
-                QuickAction("چک جدید", Icons.Default.ReceiptLong, AppColors.amber, AppColors.amberSoft, Modifier.weight(1f)) { go(Page.CHEQUES) }
-                QuickAction("دسته‌ها", Icons.Default.Category, AppColors.blue, AppColors.blueSoft, Modifier.weight(1f)) { go(Page.CATEGORIES) }
-            }
-        }
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                Column {
-                    Text("آخرین تراکنش‌ها", color = AppColors.ink, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                    Text("نمایی از فعالیت‌های مالی اخیر", color = AppColors.muted, style = MaterialTheme.typography.bodySmall)
-                }
-                TextButton(onClick = { go(Page.TRANSACTIONS) }) { Text("مشاهده همه") }
-            }
-        }
-        if (transactions.isEmpty()) {
-            item { EmptyState("هنوز تراکنشی ثبت نشده", "اولین دریافت یا پرداخت خود را ثبت کنید.", Icons.Default.ReceiptLong, action = { go(Page.TRANSACTIONS) }) }
-        } else {
-            items(transactions.take(4), key = { "tx-${it.id}" }) { transaction ->
-                TransactionCard(transaction)
-            }
-        }
-        item {
-            SectionHeader("چک‌های در جریان", "${pending.size} مورد")
-        }
-        item {
-            PendingChequeSummary(pending) { go(Page.CHEQUES) }
-        }
-    }
-}
-
-@Composable
-private fun BalanceHero(balance: Long, transactionCount: Int) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
-            .background(Brush.linearGradient(listOf(AppColors.primary, AppColors.primaryDark)))
-            .padding(22.dp)
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    IconBadge(icon = Icons.Default.AccountBalanceWallet, tint = Color.White, background = Color.White.copy(alpha = 0.14f), size = 42.dp)
-                    Column {
-                        Text("مانده کل", color = Color.White.copy(alpha = 0.82f), style = MaterialTheme.typography.bodyMedium)
-                        Text("نمای کلی حساب شما", color = Color.White.copy(alpha = 0.62f), style = MaterialTheme.typography.labelSmall)
-                    }
-                }
-                Text("این دستگاه", color = Color.White.copy(alpha = 0.78f), style = MaterialTheme.typography.labelSmall)
-            }
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    NumberFormat.getNumberInstance(Locale("fa", "IR")).format(balance),
-                    color = Color.White,
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text("تومان", color = Color.White.copy(alpha = 0.78f), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 4.dp))
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                Text("بر اساس مجموع دریافت‌ها و پرداخت‌ها", color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.labelSmall)
-                Text("$transactionCount تراکنش", color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-            }
-        }
-    }
-}
-
-@Composable
-private fun FinanceStatCard(title: String, value: String, tint: Color, tintBg: Color, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(22.dp),
-        color = AppColors.surface,
-        border = BorderStroke(1.dp, AppColors.border)
-    ) {
-        Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                Text(title, color = AppColors.muted, style = MaterialTheme.typography.labelMedium)
-                IconBadge(icon, tint, tintBg, 34.dp)
-            }
-            Text(value, color = AppColors.ink, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
-
-@Composable
-private fun QuickAction(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color, tintBg: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Surface(
-        modifier = modifier.clickable(onClick = onClick),
-        color = AppColors.surface,
-        shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, AppColors.border)
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.padding(vertical = 14.dp, horizontal = 5.dp)) {
-            IconBadge(icon, tint, tintBg, 40.dp)
-            Text(title, color = AppColors.ink, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium, maxLines = 1)
-        }
-    }
-}
-
-@Composable
-private fun IconBadge(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color, background: Color, size: androidx.compose.ui.unit.Dp) {
-    Box(Modifier.size(size).clip(CircleShape).background(background), contentAlignment = Alignment.Center) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.48f))
-    }
-}
-
-@Composable
-private fun SectionHeader(title: String, trailing: String? = null) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-        Text(title, color = AppColors.ink, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-        if (trailing != null) Text(trailing, color = AppColors.muted, style = MaterialTheme.typography.labelMedium)
-    }
-}
-
-@Composable
-private fun ScreenHeading(title: String, subtitle: String, action: (@Composable () -> Unit)? = null) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+private fun Header(title: String, subtitle: String, action: (@Composable () -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(title, color = AppColors.ink, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(4.dp))
-            Text(subtitle, color = AppColors.muted, style = MaterialTheme.typography.bodySmall)
+            Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(subtitle, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
         }
         action?.invoke()
     }
 }
 
 @Composable
-private fun TransactionCard(transaction: Transaction, onDelete: (() -> Unit)? = null) {
-    val income = transaction.type == TxType.INCOME
-    val tint = if (income) AppColors.green else AppColors.red
-    val soft = if (income) AppColors.greenSoft else AppColors.redSoft
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = AppColors.surface,
-        border = BorderStroke(1.dp, AppColors.border),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(Modifier.padding(horizontal = 14.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            IconBadge(if (income) Icons.Default.CallMade else Icons.Default.ArrowUpward, tint, soft, 42.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(transaction.title.ifBlank { transaction.type.label() }, color = AppColors.ink, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    listOf(transaction.category.ifBlank { "بدون دسته" }, transaction.date.dateText()).joinToString("  •  "),
-                    color = AppColors.muted,
-                    style = MaterialTheme.typography.labelSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+private fun CardBox(content: @Composable ColumnScope.() -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) { Column(Modifier.padding(16.dp), content = content) }
+}
+
+@Composable
+private fun EmptyState(text: String) {
+    Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+        Text(text, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
+    }
+}
+
+@Composable
+private fun HomeScreen(vm: AccountingViewModel, go: (Page) -> Unit) {
+    val state by vm.dashboard.collectAsState()
+    val transactions by vm.transactions.collectAsState()
+    val cheques by vm.cheques.collectAsState()
+    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { Header("حسابداری شخصی", "اطلاعات فقط روی دستگاه شماست") }
+        item {
+            CardBox {
+                Text("خالص قطعی", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
+                Text(state.net.money(), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    (if (income) "+" else "−") + NumberFormat.getNumberInstance(Locale("fa", "IR")).format(transaction.amount),
-                    color = tint,
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 1
-                )
-                Text("تومان", color = AppColors.muted, style = MaterialTheme.typography.labelSmall)
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MetricCard("دریافت قطعی", state.confirmedIncome, IncomeColor, Modifier.weight(1f))
+                MetricCard("پرداخت قطعی", state.confirmedExpense, ExpenseColor, Modifier.weight(1f))
             }
-            if (onDelete != null) {
-                IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
-                    Icon(Icons.Default.DeleteOutline, contentDescription = "حذف تراکنش", tint = AppColors.muted, modifier = Modifier.size(20.dp))
-                }
+        }
+        item {
+            CardBox {
+                Text("چک‌های باز: ${state.openChequeCount}", fontWeight = FontWeight.Bold)
+                Text(state.openChequeAmount.money())
+                Text("چک باز در جمع قطعی محاسبه نمی‌شود", fontSize = 12.sp)
             }
+        }
+        item {
+            Button(onClick = { go(Page.TRANSACTIONS) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Icon(Icons.Default.Add, contentDescription = null)
+                Text(" ثبت تراکنش")
+            }
+        }
+        item { Text("تراکنش‌های اخیر", fontWeight = FontWeight.Bold) }
+        if (transactions.isEmpty()) item { EmptyState("هنوز تراکنشی ثبت نشده است") }
+        else items(transactions.take(5), key = { it.id }) { TransactionRow(it) }
+        item { Text("نزدیک‌ترین چک‌های باز", fontWeight = FontWeight.Bold) }
+        items(cheques.filter { it.status == ChequeStatus.PENDING }.take(3), key = { it.id }) {
+            Text("${it.title} • ${it.dueDate.dateText()} • ${it.amount.money()}")
         }
     }
 }
 
 @Composable
-private fun PendingChequeSummary(pending: List<Cheque>, onClick: () -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        shape = RoundedCornerShape(22.dp),
-        color = AppColors.surface,
-        border = BorderStroke(1.dp, AppColors.border)
-    ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            IconBadge(Icons.Default.ReceiptLong, AppColors.amber, AppColors.amberSoft, 44.dp)
-            Column(Modifier.weight(1f)) {
-                Text(if (pending.isEmpty()) "چک بازی ندارید" else "مبلغ چک‌های در جریان", color = AppColors.ink, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-                Text(if (pending.isEmpty()) "وضعیت چک‌ها را از این بخش مدیریت کنید" else "${pending.size} چک در انتظار وصول", color = AppColors.muted, style = MaterialTheme.typography.labelSmall)
-            }
-            if (pending.isNotEmpty()) {
-                Text(pending.sumOf { it.amount }.money(), color = AppColors.amber, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.End, maxLines = 2)
-            } else {
-                Icon(Icons.Default.ChevronLeft, contentDescription = null, tint = AppColors.muted)
-            }
+private fun MetricCard(title: String, value: Long, color: Color, modifier: Modifier) {
+    Card(modifier) {
+        Column(Modifier.padding(14.dp)) {
+            Text(title, fontSize = 12.sp)
+            Text(value.money(), fontWeight = FontWeight.Bold, color = color)
         }
     }
 }
 
 @Composable
-private fun EmptyState(title: String, message: String, icon: androidx.compose.ui.graphics.vector.ImageVector, action: (() -> Unit)? = null, actionLabel: String = "شروع کنید") {
-    Surface(color = AppColors.surface, shape = RoundedCornerShape(24.dp), border = BorderStroke(1.dp, AppColors.border), modifier = Modifier.fillMaxWidth()) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(horizontal = 20.dp, vertical = 26.dp)) {
-            IconBadge(icon, AppColors.primary, AppColors.mint, 54.dp)
-            Text(title, color = AppColors.ink, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
-            Text(message, color = AppColors.muted, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
-            if (action != null) {
-                FilledTonalButton(onClick = action, colors = ButtonDefaults.filledTonalButtonColors(containerColor = AppColors.mint, contentColor = AppColors.primary)) {
-                    Text(actionLabel)
-                }
-            }
+private fun TransactionRow(transaction: Transaction, onClick: (() -> Unit)? = null) {
+    ListItem(
+        modifier = Modifier.clickable(enabled = onClick != null) { onClick?.invoke() },
+        headlineContent = { Text(transaction.title) },
+        supportingContent = { Text("${transaction.type.fa()} • ${transaction.category.ifBlank { "بدون دسته" }} • ${transaction.date.dateText()}") },
+        trailingContent = {
+            Text(
+                transaction.amount.money(),
+                color = if (transaction.type == TxType.INCOME) IncomeColor else MaterialTheme.colorScheme.error,
+                fontWeight = FontWeight.Bold
+            )
         }
-    }
+    )
 }
 
 @Composable
 private fun TransactionsScreen(vm: AccountingViewModel) {
-    val data by vm.transactions.collectAsState()
-    var addDialog by remember { mutableStateOf(false) }
+    val all by vm.transactions.collectAsState()
     var query by remember { mutableStateOf("") }
-    var filter by remember { mutableStateOf<TxType?>(null) }
-    val filtered = data.filter { transaction ->
-        (filter == null || transaction.type == filter) &&
-            (query.isBlank() || listOf(transaction.title, transaction.category, transaction.person, transaction.note).any { it.contains(query, ignoreCase = true) })
+    var type by remember { mutableStateOf<TxType?>(null) }
+    var editing by remember { mutableStateOf<Transaction?>(null) }
+    var adding by remember { mutableStateOf(false) }
+    val filtered = all.filter { transaction ->
+        (type == null || transaction.type == type) &&
+            (query.isBlank() || listOf(transaction.title, transaction.note, transaction.category, transaction.person).any { it.contains(query, true) })
     }
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        item {
-            ScreenHeading("تراکنش‌ها", "مدیریت دریافت‌ها و پرداخت‌های شما") {
-                IconButton(onClick = { addDialog = true }) {
-                    Icon(Icons.Default.Add, contentDescription = "ثبت تراکنش", tint = AppColors.primary)
-                }
-            }
-        }
+    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item { Header("تراکنش‌ها", "برای ویرایش روی ردیف بزنید") { IconButton(onClick = { adding = true }) { Icon(Icons.Default.Add, "ثبت تراکنش") } } }
         item {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("جست‌وجوی عنوان، دسته یا شخص") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = AppColors.muted) },
-                singleLine = true,
-                shape = RoundedCornerShape(18.dp)
+                placeholder = { Text("جست‌وجوی عنوان، یادداشت، دسته یا شخص") },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                singleLine = true
             )
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = filter == null, onClick = { filter = null }, label = { Text("همه") })
-                FilterChip(selected = filter == TxType.INCOME, onClick = { filter = TxType.INCOME }, label = { Text("دریافتی") })
-                FilterChip(selected = filter == TxType.EXPENSE, onClick = { filter = TxType.EXPENSE }, label = { Text("پرداختی") })
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(selected = type == null, onClick = { type = null }, label = { Text("همه") })
+                FilterChip(selected = type == TxType.INCOME, onClick = { type = TxType.INCOME }, label = { Text("دریافت") })
+                FilterChip(selected = type == TxType.EXPENSE, onClick = { type = TxType.EXPENSE }, label = { Text("پرداخت") })
             }
         }
-        item { SectionHeader("فهرست تراکنش‌ها", "${filtered.size} مورد") }
-        if (filtered.isEmpty()) {
-            item { EmptyState("موردی پیدا نشد", "جست‌وجو یا فیلتر را تغییر دهید، یا یک تراکنش جدید ثبت کنید.", Icons.Default.ReceiptLong, { addDialog = true }, "ثبت تراکنش") }
-        } else {
-            items(filtered, key = { "transaction-${it.id}" }) { transaction ->
-                TransactionCard(transaction) { vm.deleteTransaction(transaction) }
-            }
+        if (filtered.isEmpty()) item { EmptyState("نتیجه‌ای پیدا نشد") }
+        else items(filtered, key = { it.id }) { transaction -> TransactionRow(transaction) { editing = transaction } }
+    }
+    if (adding) TransactionDialog(null, { adding = false }, { vm.addTransaction(it); adding = false })
+    editing?.let { old ->
+        TransactionDialog(old, { editing = null }, { vm.updateTransaction(it); editing = null }) {
+            vm.deleteTransaction(old)
+            editing = null
         }
     }
-    if (addDialog) TransactionDialog(close = { addDialog = false }) { vm.addTransaction(it); addDialog = false }
+}
+
+@Composable
+private fun TransactionDialog(
+    old: Transaction?,
+    close: () -> Unit,
+    save: (Transaction) -> Unit,
+    delete: (() -> Unit)? = null
+) {
+    var title by remember { mutableStateOf(old?.title ?: "") }
+    var amount by remember { mutableStateOf(old?.amount?.toString() ?: "") }
+    var note by remember { mutableStateOf(old?.note ?: "") }
+    var category by remember { mutableStateOf(old?.category ?: "") }
+    var person by remember { mutableStateOf(old?.person ?: "") }
+    var type by remember { mutableStateOf(old?.type ?: TxType.EXPENSE) }
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text(if (old == null) "تراکنش جدید" else "ویرایش تراکنش") },
+        text = {
+            Column(Modifier.fillMaxWidth().heightIn(max = 520.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row {
+                    FilterChip(selected = type == TxType.INCOME, onClick = { type = TxType.INCOME }, label = { Text("دریافت") })
+                    Spacer(Modifier.width(8.dp))
+                    FilterChip(selected = type == TxType.EXPENSE, onClick = { type = TxType.EXPENSE }, label = { Text("پرداخت") })
+                }
+                OutlinedTextField(amount, { amount = it }, label = { Text("مبلغ (تومان)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                OutlinedTextField(title, { title = it }, label = { Text("عنوان") })
+                OutlinedTextField(category, { category = it }, label = { Text("دسته") })
+                OutlinedTextField(person, { person = it }, label = { Text("شخص، اختیاری") })
+                OutlinedTextField(note, { note = it }, label = { Text("یادداشت، اختیاری") })
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val base = old ?: Transaction(title = "", amount = 0, type = type)
+                    save(base.copy(title = title.trim(), amount = amount.amountValue(), type = type, category = category.trim(), person = person.trim(), note = note.trim()))
+                },
+                enabled = title.isNotBlank() && amount.amountValue() > 0
+            ) { Text("ذخیره") }
+        },
+        dismissButton = {
+            Row {
+                delete?.let { action -> TextButton(onClick = action) { Text("حذف", color = MaterialTheme.colorScheme.error) } }
+                TextButton(onClick = close) { Text("انصراف") }
+            }
+        }
+    )
 }
 
 @Composable
 private fun ChequesScreen(vm: AccountingViewModel) {
-    val data by vm.cheques.collectAsState()
-    var addDialog by remember { mutableStateOf(false) }
-    val pending = data.filter { it.status == ChequeStatus.PENDING }
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
+    val all by vm.cheques.collectAsState()
+    var add by remember { mutableStateOf(false) }
+    var filter by remember { mutableStateOf<ChequeStatus?>(ChequeStatus.PENDING) }
+    val filtered = all.filter { filter == null || it.status == filter }
+    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item { Header("چک‌ها", "تسویه فقط یک‌بار تراکنش قطعی می‌سازد") { IconButton(onClick = { add = true }) { Icon(Icons.Default.Add, "ثبت چک") } } }
         item {
-            ScreenHeading("مدیریت چک‌ها", "سررسیدها و وضعیت وصول را پیگیری کنید") {
-                IconButton(onClick = { addDialog = true }) { Icon(Icons.Default.Add, contentDescription = "ثبت چک", tint = AppColors.primary) }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(selected = filter == ChequeStatus.PENDING, onClick = { filter = ChequeStatus.PENDING }, label = { Text("باز") })
+                FilterChip(selected = filter == null, onClick = { filter = null }, label = { Text("همه") })
             }
         }
-        item {
-            Surface(shape = RoundedCornerShape(22.dp), color = AppColors.amberSoft, modifier = Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(17.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Column {
-                        Text("در انتظار وصول", color = AppColors.amber, style = MaterialTheme.typography.labelMedium)
-                        Spacer(Modifier.height(4.dp))
-                        Text("${pending.size} چک", color = AppColors.ink, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    }
-                    Text(pending.sumOf { it.amount }.money(), color = AppColors.amber, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-        item { SectionHeader("همه چک‌ها", "${data.size} مورد") }
-        if (data.isEmpty()) {
-            item { EmptyState("هنوز چکی ثبت نشده", "چک‌های مدت‌دار خود را ثبت کنید تا سررسیدشان را فراموش نکنید.", Icons.Default.AccountBalanceWallet, { addDialog = true }, "ثبت چک") }
-        } else {
-            items(data, key = { "cheque-${it.id}" }) { cheque ->
-                ChequeCard(
-                    cheque = cheque,
-                    onClear = { vm.updateCheque(cheque.copy(status = ChequeStatus.CLEARED)) },
-                    onDelete = { vm.deleteCheque(cheque) }
-                )
-            }
-        }
-    }
-    if (addDialog) ChequeDialog(close = { addDialog = false }) { vm.addCheque(it); addDialog = false }
-}
-
-@Composable
-private fun ChequeCard(cheque: Cheque, onClear: () -> Unit, onDelete: () -> Unit) {
-    val (tint, soft) = when (cheque.status) {
-        ChequeStatus.PENDING -> AppColors.amber to AppColors.amberSoft
-        ChequeStatus.CLEARED -> AppColors.green to AppColors.greenSoft
-        ChequeStatus.BOUNCED -> AppColors.red to AppColors.redSoft
-        ChequeStatus.CANCELLED -> AppColors.muted to AppColors.canvas
-    }
-    Surface(shape = RoundedCornerShape(22.dp), color = AppColors.surface, border = BorderStroke(1.dp, AppColors.border), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                IconBadge(Icons.Default.AccountBalanceWallet, tint, soft, 44.dp)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(cheque.title, color = AppColors.ink, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(listOf(cheque.bank.ifBlank { "بدون نام بانک" }, cheque.person.ifBlank { "بدون طرف حساب" }).joinToString("  •  "), color = AppColors.muted, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                Text(cheque.amount.money(), color = AppColors.ink, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text("سررسید ${cheque.dueDate.dateText()}", color = AppColors.muted, style = MaterialTheme.typography.labelSmall)
-                    Text(cheque.status.label(), color = tint, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-                }
+        if (filtered.isEmpty()) item { EmptyState("چکی در این وضعیت وجود ندارد") }
+        else items(filtered, key = { it.id }) { cheque ->
+            CardBox {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (cheque.status == ChequeStatus.PENDING) {
-                        TextButton(onClick = onClear) {
-                            Icon(Icons.Default.Done, contentDescription = null, modifier = Modifier.size(17.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("وصول شد")
-                        }
-                    }
-                    IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
-                        Icon(Icons.Default.DeleteOutline, contentDescription = "حذف چک", tint = AppColors.muted, modifier = Modifier.size(20.dp))
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PeopleScreen(vm: AccountingViewModel) {
-    val people by vm.people.collectAsState()
-    var addDialog by remember { mutableStateOf(false) }
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        item {
-            ScreenHeading("اشخاص", "طرف‌حساب‌ها و مخاطبان مالی") {
-                IconButton(onClick = { addDialog = true }) { Icon(Icons.Default.Add, contentDescription = "افزودن شخص", tint = AppColors.primary) }
-            }
-        }
-        item { SectionHeader("فهرست اشخاص", "${people.size} نفر") }
-        if (people.isEmpty()) {
-            item { EmptyState("فهرست شما خالی است", "اشخاص مرتبط با دریافت‌ها و پرداخت‌ها را اینجا نگه دارید.", Icons.Default.PeopleAlt, { addDialog = true }, "افزودن شخص") }
-        } else {
-            items(people, key = { "person-${it.id}" }) { person ->
-                Surface(shape = RoundedCornerShape(20.dp), color = AppColors.surface, border = BorderStroke(1.dp, AppColors.border), modifier = Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        IconBadge(Icons.Default.Person, AppColors.blue, AppColors.blueSoft, 44.dp)
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(person.name, color = AppColors.ink, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-                            Text(listOf(person.phone, person.note).filter { it.isNotBlank() }.ifEmpty { listOf("بدون توضیحات") }.joinToString("  •  "), color = AppColors.muted, style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        }
-                        IconButton(onClick = { vm.deletePerson(person) }, modifier = Modifier.size(36.dp)) {
-                            Icon(Icons.Default.DeleteOutline, contentDescription = "حذف شخص", tint = AppColors.muted, modifier = Modifier.size(20.dp))
-                        }
-                    }
-                }
-            }
-        }
-    }
-    if (addDialog) PersonDialog(close = { addDialog = false }) { vm.addPerson(it); addDialog = false }
-}
-
-@Composable
-private fun CategoriesScreen(vm: AccountingViewModel) {
-    val categories by vm.categories.collectAsState()
-    var addDialog by remember { mutableStateOf(false) }
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        item {
-            ScreenHeading("دسته‌بندی‌ها", "تراکنش‌ها را مرتب و قابل‌پیگیری کنید") {
-                IconButton(onClick = { addDialog = true }) { Icon(Icons.Default.Add, contentDescription = "افزودن دسته", tint = AppColors.primary) }
-            }
-        }
-        item { SectionHeader("دسته‌های شما", "${categories.size} دسته") }
-        if (categories.isEmpty()) {
-            item { EmptyState("دسته‌ای ثبت نشده", "برای دسته‌بندی دریافت‌ها و پرداخت‌ها، اولین مورد را بسازید.", Icons.Default.Category, { addDialog = true }, "افزودن دسته") }
-        } else {
-            items(categories, key = { "category-${it.id}" }) { category ->
-                val income = category.type == TxType.INCOME
-                Surface(shape = RoundedCornerShape(18.dp), color = AppColors.surface, border = BorderStroke(1.dp, AppColors.border), modifier = Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(start = 15.dp, end = 8.dp, top = 9.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        IconBadge(Icons.Default.Category, if (income) AppColors.green else AppColors.blue, if (income) AppColors.greenSoft else AppColors.blueSoft, 40.dp)
-                        Column(Modifier.weight(1f)) {
-                            Text(category.name, color = AppColors.ink, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-                            Text(category.type.label(), color = AppColors.muted, style = MaterialTheme.typography.labelSmall)
-                        }
-                        IconButton(onClick = { vm.deleteCategory(category) }) {
-                            Icon(Icons.Default.DeleteOutline, contentDescription = "حذف دسته", tint = AppColors.muted)
-                        }
-                    }
-                }
-            }
-        }
-    }
-    if (addDialog) CategoryDialog(close = { addDialog = false }) { vm.addCategory(it); addDialog = false }
-}
-
-@Composable
-private fun ReportsScreen(vm: AccountingViewModel) {
-    val transactions by vm.transactions.collectAsState()
-    val cheques by vm.cheques.collectAsState()
-    val context = LocalContext.current
-    val income = transactions.filter { it.type == TxType.INCOME }.sumOf { it.amount }
-    val expenses = transactions.filter { it.type == TxType.EXPENSE }
-    val totalExpense = expenses.sumOf { it.amount }
-    val grouped = expenses.groupBy { it.category.ifBlank { "بدون دسته" } }
-        .mapValues { (_, list) -> list.sumOf { it.amount } }
-        .toList()
-        .sortedByDescending { it.second }
-    val maxValue = grouped.maxOfOrNull { it.second } ?: 0L
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        item {
-            ScreenHeading("گزارش مالی", "خلاصه‌ای روشن از دریافت‌ها و هزینه‌ها") {
-                IconButton(onClick = { exportCsv(context, transactions, cheques) }) {
-                    Icon(Icons.Default.FileDownload, contentDescription = "خروجی CSV", tint = AppColors.primary)
-                }
-            }
-        }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                FinanceStatCard("مجموع دریافتی", income.money(), AppColors.green, AppColors.greenSoft, Icons.Default.ArrowDownward, Modifier.weight(1f))
-                FinanceStatCard("مجموع پرداختی", totalExpense.money(), AppColors.red, AppColors.redSoft, Icons.Default.ArrowUpward, Modifier.weight(1f))
-            }
-        }
-        item {
-            Surface(shape = RoundedCornerShape(24.dp), color = AppColors.surface, border = BorderStroke(1.dp, AppColors.border), modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text("هزینه بر اساس دسته", color = AppColors.ink, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                        Text("مقایسه سهم هر دسته از پرداختی‌ها", color = AppColors.muted, style = MaterialTheme.typography.labelSmall)
-                    }
-                    if (grouped.isEmpty()) {
-                        Text("با ثبت پرداختی‌ها، گزارش دسته‌بندی‌شده در اینجا نمایش داده می‌شود.", color = AppColors.muted, style = MaterialTheme.typography.bodySmall)
-                    } else {
-                        grouped.forEachIndexed { index, (name, amount) ->
-                            CategorySpendRow(name, amount, totalExpense, maxValue, AppColors.chart[index % AppColors.chart.size])
-                        }
-                    }
-                }
-            }
-        }
-        item {
-            Surface(shape = RoundedCornerShape(22.dp), color = AppColors.primaryDark, modifier = Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    IconBadge(Icons.Default.FileDownload, Color.White, Color.White.copy(alpha = 0.13f), 44.dp)
                     Column(Modifier.weight(1f)) {
-                        Text("داده‌ها همراه خودتان", color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
-                        Text("دریافت فایل CSV سازگار با Excel", color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.labelSmall)
+                        Text(cheque.title, fontWeight = FontWeight.Bold)
+                        Text("${if (cheque.chequeType == ChequeType.RECEIVABLE) "دریافتی" else "پرداختی"} • ${cheque.status.fa()}")
+                        Text("سررسید ${cheque.dueDate.dateText()} • ${cheque.amount.money()}")
                     }
-                    Button(onClick = { exportCsv(context, transactions, cheques) }, colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = AppColors.primaryDark)) {
-                        Text("خروجی")
-                    }
+                    if (cheque.status == ChequeStatus.PENDING) IconButton(onClick = { vm.settleCheque(cheque) }) { Icon(Icons.Default.CheckCircle, "ثبت تسویه", tint = IncomeColor) }
+                    IconButton(onClick = { vm.deleteCheque(cheque) }) { Icon(Icons.Default.DeleteOutline, "حذف چک") }
                 }
             }
         }
     }
-}
-
-@Composable
-private fun CategorySpendRow(name: String, amount: Long, total: Long, max: Long, color: Color) {
-    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.size(9.dp).clip(CircleShape).background(color))
-                Text(name, color = AppColors.ink, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            Text("${amount.money()}  ·  ${if (total > 0) (amount * 100 / total) else 0}%", color = AppColors.muted, style = MaterialTheme.typography.labelSmall, maxLines = 1)
-        }
-        Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(AppColors.canvas)) {
-            val fraction = if (max > 0L) (amount.toFloat() / max.toFloat()).coerceIn(0f, 1f) else 0f
-            Box(Modifier.fillMaxWidth(fraction).height(8.dp).clip(CircleShape).background(color))
-        }
-    }
-}
-
-@Composable
-private fun TransactionDialog(close: () -> Unit, save: (Transaction) -> Unit) {
-    var title by remember { mutableStateOf("") }
-    var sum by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf("") }
-    var person by remember { mutableStateOf("") }
-    var note by remember { mutableStateOf("") }
-    var type by remember { mutableStateOf(TxType.EXPENSE) }
-    AlertDialog(
-        onDismissRequest = close,
-        title = { Text("ثبت تراکنش جدید", color = AppColors.ink, fontWeight = FontWeight.Bold) },
-        text = {
-            Column(Modifier.fillMaxWidth().heightIn(max = 500.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = type == TxType.EXPENSE, onClick = { type = TxType.EXPENSE }, label = { Text("پرداختی") })
-                    FilterChip(selected = type == TxType.INCOME, onClick = { type = TxType.INCOME }, label = { Text("دریافتی") })
-                }
-                OutlinedTextField(title, { title = it }, label = { Text("عنوان تراکنش") }, modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(16.dp))
-                OutlinedTextField(sum, { sum = it }, label = { Text("مبلغ به تومان") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number), shape = RoundedCornerShape(16.dp))
-                OutlinedTextField(category, { category = it }, label = { Text("دسته‌بندی (اختیاری)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(16.dp))
-                OutlinedTextField(person, { person = it }, label = { Text("طرف حساب (اختیاری)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(16.dp))
-                OutlinedTextField(note, { note = it }, label = { Text("توضیحات (اختیاری)") }, modifier = Modifier.fillMaxWidth(), minLines = 2, shape = RoundedCornerShape(16.dp))
-            }
-        },
-        confirmButton = {
-            Button(onClick = { save(Transaction(title = title.trim(), amount = sum.amount(), type = type, category = category.trim(), person = person.trim(), note = note.trim())) }, enabled = title.isNotBlank() && sum.amount() > 0) { Text("ذخیره تراکنش") }
-        },
-        dismissButton = { TextButton(onClick = close) { Text("انصراف") } },
-        shape = RoundedCornerShape(28.dp),
-        containerColor = AppColors.surface
-    )
+    if (add) ChequeDialog({ add = false }) { vm.addCheque(it); add = false }
 }
 
 @Composable
 private fun ChequeDialog(close: () -> Unit, save: (Cheque) -> Unit) {
     var title by remember { mutableStateOf("") }
-    var sum by remember { mutableStateOf("") }
+    var amount by remember { mutableStateOf("") }
+    var days by remember { mutableStateOf("30") }
     var bank by remember { mutableStateOf("") }
     var number by remember { mutableStateOf("") }
-    var person by remember { mutableStateOf("") }
-    var days by remember { mutableStateOf("۳۰") }
+    var type by remember { mutableStateOf(ChequeType.RECEIVABLE) }
     AlertDialog(
         onDismissRequest = close,
-        title = { Text("ثبت چک جدید", color = AppColors.ink, fontWeight = FontWeight.Bold) },
+        title = { Text("چک جدید") },
         text = {
-            Column(Modifier.fillMaxWidth().heightIn(max = 500.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(title, { title = it }, label = { Text("عنوان چک") }, modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(16.dp))
-                OutlinedTextField(sum, { sum = it }, label = { Text("مبلغ به تومان") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number), shape = RoundedCornerShape(16.dp))
-                OutlinedTextField(bank, { bank = it }, label = { Text("نام بانک") }, modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(16.dp))
-                OutlinedTextField(number, { number = it }, label = { Text("شماره چک") }, modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(16.dp))
-                OutlinedTextField(person, { person = it }, label = { Text("طرف حساب") }, modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(16.dp))
-                OutlinedTextField(days, { days = it }, label = { Text("روز تا سررسید") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number), shape = RoundedCornerShape(16.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row {
+                    FilterChip(selected = type == ChequeType.RECEIVABLE, onClick = { type = ChequeType.RECEIVABLE }, label = { Text("دریافتی") })
+                    Spacer(Modifier.width(8.dp))
+                    FilterChip(selected = type == ChequeType.PAYABLE, onClick = { type = ChequeType.PAYABLE }, label = { Text("پرداختی") })
+                }
+                OutlinedTextField(title, { title = it }, label = { Text("عنوان") })
+                OutlinedTextField(amount, { amount = it }, label = { Text("مبلغ") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                OutlinedTextField(days, { days = it }, label = { Text("چند روز تا سررسید") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                OutlinedTextField(bank, { bank = it }, label = { Text("بانک، اختیاری") })
+                OutlinedTextField(number, { number = it }, label = { Text("شماره چک، اختیاری") })
             }
         },
         confirmButton = {
-            Button(onClick = {
-                val due = System.currentTimeMillis() + days.amount().coerceAtLeast(1) * 86_400_000L
-                save(Cheque(title = title.trim(), amount = sum.amount(), bank = bank.trim(), number = number.trim(), person = person.trim(), dueDate = due))
-            }, enabled = title.isNotBlank() && sum.amount() > 0) { Text("ذخیره چک") }
+            Button(
+                onClick = { save(Cheque(title = title.trim(), amount = amount.amountValue(), dueDate = System.currentTimeMillis() + days.amountValue() * 86_400_000L, bank = bank.trim(), number = number.trim(), chequeType = type)) },
+                enabled = title.isNotBlank() && amount.amountValue() > 0
+            ) { Text("ثبت") }
         },
-        dismissButton = { TextButton(onClick = close) { Text("انصراف") } },
-        shape = RoundedCornerShape(28.dp),
-        containerColor = AppColors.surface
+        dismissButton = { TextButton(onClick = close) { Text("انصراف") } }
     )
+}
+
+@Composable
+private fun PeopleScreen(vm: AccountingViewModel) {
+    val people by vm.people.collectAsState()
+    val categories by vm.categories.collectAsState()
+    var addPerson by remember { mutableStateOf(false) }
+    var addCategory by remember { mutableStateOf(false) }
+    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item { Header("اشخاص و دسته‌ها", "مدیریت اطلاعات پایه") }
+        item {
+            Row {
+                Button(onClick = { addPerson = true }, modifier = Modifier.weight(1f)) { Text("شخص جدید") }
+                Spacer(Modifier.width(8.dp))
+                OutlinedButton(onClick = { addCategory = true }, modifier = Modifier.weight(1f)) { Text("دسته جدید") }
+            }
+        }
+        item { Text("اشخاص", fontWeight = FontWeight.Bold) }
+        if (people.isEmpty()) item { EmptyState("شخصی ثبت نشده") }
+        else items(people, key = { it.id }) { person ->
+            ListItem(
+                headlineContent = { Text(person.name) },
+                supportingContent = { Text(person.phone) },
+                trailingContent = { IconButton(onClick = { vm.archivePerson(person) }) { Icon(Icons.Default.Archive, "بایگانی") } }
+            )
+        }
+        item { Text("دسته‌ها", fontWeight = FontWeight.Bold) }
+        items(categories, key = { it.id }) { category ->
+            ListItem(
+                headlineContent = { Text(category.name) },
+                supportingContent = { Text(category.type.fa()) },
+                trailingContent = { IconButton(onClick = { vm.removeCategory(category) }) { Icon(Icons.Default.Archive, "بایگانی") } }
+            )
+        }
+    }
+    if (addPerson) PersonDialog({ addPerson = false }) { vm.addPerson(it); addPerson = false }
+    if (addCategory) CategoryDialog({ addCategory = false }) { vm.addCategory(it); addCategory = false }
 }
 
 @Composable
@@ -841,18 +423,16 @@ private fun PersonDialog(close: () -> Unit, save: (Person) -> Unit) {
     var note by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = close,
-        title = { Text("افزودن شخص", color = AppColors.ink, fontWeight = FontWeight.Bold) },
+        title = { Text("شخص جدید") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(name, { name = it }, label = { Text("نام") }, modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(16.dp))
-                OutlinedTextField(phone, { phone = it }, label = { Text("شماره تماس") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone), shape = RoundedCornerShape(16.dp))
-                OutlinedTextField(note, { note = it }, label = { Text("یادداشت") }, modifier = Modifier.fillMaxWidth(), minLines = 2, shape = RoundedCornerShape(16.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(name, { name = it }, label = { Text("نام") })
+                OutlinedTextField(phone, { phone = it }, label = { Text("تلفن") })
+                OutlinedTextField(note, { note = it }, label = { Text("یادداشت") })
             }
         },
         confirmButton = { Button(onClick = { save(Person(name = name.trim(), phone = phone.trim(), note = note.trim())) }, enabled = name.isNotBlank()) { Text("ذخیره") } },
-        dismissButton = { TextButton(onClick = close) { Text("انصراف") } },
-        shape = RoundedCornerShape(28.dp),
-        containerColor = AppColors.surface
+        dismissButton = { TextButton(onClick = close) { Text("انصراف") } }
     )
 }
 
@@ -862,43 +442,78 @@ private fun CategoryDialog(close: () -> Unit, save: (Category) -> Unit) {
     var type by remember { mutableStateOf(TxType.EXPENSE) }
     AlertDialog(
         onDismissRequest = close,
-        title = { Text("دسته‌بندی جدید", color = AppColors.ink, fontWeight = FontWeight.Bold) },
+        title = { Text("دسته جدید") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(name, { name = it }, label = { Text("نام دسته") }, modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(16.dp))
-                Text("نوع دسته", color = AppColors.muted, style = MaterialTheme.typography.labelMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = type == TxType.EXPENSE, onClick = { type = TxType.EXPENSE }, label = { Text("پرداختی") })
-                    FilterChip(selected = type == TxType.INCOME, onClick = { type = TxType.INCOME }, label = { Text("دریافتی") })
+            Column {
+                Row {
+                    FilterChip(selected = type == TxType.INCOME, onClick = { type = TxType.INCOME }, label = { Text("دریافت") })
+                    Spacer(Modifier.width(8.dp))
+                    FilterChip(selected = type == TxType.EXPENSE, onClick = { type = TxType.EXPENSE }, label = { Text("پرداخت") })
                 }
+                OutlinedTextField(name, { name = it }, label = { Text("نام دسته") })
             }
         },
-        confirmButton = { Button(onClick = { save(Category(name = name.trim(), type = type)) }, enabled = name.isNotBlank()) { Text("ذخیره دسته") } },
-        dismissButton = { TextButton(onClick = close) { Text("انصراف") } },
-        shape = RoundedCornerShape(28.dp),
-        containerColor = AppColors.surface
+        confirmButton = { Button(onClick = { save(Category(name = name.trim(), type = type)) }, enabled = name.isNotBlank()) { Text("ذخیره") } },
+        dismissButton = { TextButton(onClick = close) { Text("انصراف") } }
     )
 }
 
-fun exportCsv(context: Context, tx: List<Transaction>, checks: List<Cheque>) {
-    val dir = File(context.cacheDir, "exports").apply { mkdirs() }
-    val file = File(dir, "personal-accounting.csv")
-    fun row(values: List<String>) = values.joinToString(",") { value -> "\"${value.replace("\"", "\"\"")}\"" }
-    val rows = buildList {
-        add(row(listOf("نوع", "عنوان", "مبلغ", "دسته", "طرف حساب", "تاریخ", "وضعیت")))
-        tx.forEach { transaction ->
-            add(row(listOf(transaction.type.label(), transaction.title, transaction.amount.toString(), transaction.category, transaction.person, transaction.date.dateText(), "")))
-        }
-        checks.forEach { cheque ->
-            add(row(listOf("چک", cheque.title, cheque.amount.toString(), cheque.bank, cheque.person, cheque.dueDate.dateText(), cheque.status.label())))
+@Composable
+private fun ReportScreen(vm: AccountingViewModel) {
+    val transactions by vm.transactions.collectAsState()
+    val cheques by vm.cheques.collectAsState()
+    val context = LocalContext.current
+    var preview by remember { mutableStateOf<BackupData?>(null) }
+    val exportBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        uri?.let { context.contentResolver.openOutputStream(it)?.bufferedWriter()?.use { writer -> writer.write(BackupCodec.encode(vm.backupSnapshot())) } }
+    }
+    val exportCsv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        uri?.let {
+            context.contentResolver.openOutputStream(it)?.use { output ->
+                output.write("\uFEFFعنوان,نوع,مبلغ,تاریخ,دسته,شخص,یادداشت\n".toByteArray())
+                transactions.forEach { transaction ->
+                    val fields = listOf(transaction.title, transaction.type.fa(), transaction.amount, transaction.date.dateText(), transaction.category, transaction.person, transaction.note)
+                    val line = fields.joinToString(",") { field -> "\"${field.toString().replace("\"", "\"\"")}\"" } + "\n"
+                    output.write(line.toByteArray())
+                }
+            }
         }
     }
-    file.writeText("\uFEFF" + rows.joinToString("\n"), Charsets.UTF_8)
-    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-    val send = Intent(Intent.ACTION_SEND).apply {
-        type = "text/csv"
-        putExtra(Intent.EXTRA_STREAM, uri)
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    val importBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let {
+            runCatching { context.contentResolver.openInputStream(it)!!.bufferedReader().use { reader -> BackupCodec.decode(reader.readText()) } }
+                .onSuccess { data -> preview = data }
+        }
     }
-    context.startActivity(Intent.createChooser(send, "خروجی حسابداری"))
+    val income = transactions.filter { it.type == TxType.INCOME }.sumOf { it.amount }
+    val expense = transactions.filter { it.type == TxType.EXPENSE }.sumOf { it.amount }
+    val groups = transactions.filter { it.type == TxType.EXPENSE }
+        .groupBy { it.category.ifBlank { "بدون دسته" } }
+        .mapValues { entry -> entry.value.sumOf { it.amount } }
+        .toList().sortedByDescending { it.second }
+    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { Header("گزارش و داده‌ها", "خروجی CSV با پشتیبان کامل متفاوت است") }
+        item {
+            CardBox {
+                Text("دریافت ${income.money()}")
+                Text("پرداخت ${expense.money()}")
+                Text("خالص ${(income - expense).money()}", fontWeight = FontWeight.Bold)
+                Text("چک باز ${cheques.count { it.status == ChequeStatus.PENDING }} مورد")
+            }
+        }
+        item { Text("هزینه بر اساس دسته", fontWeight = FontWeight.Bold) }
+        items(groups) { (name, value) -> ListItem(headlineContent = { Text(name) }, trailingContent = { Text(value.money()) }) }
+        item { Button(onClick = { exportCsv.launch("transactions-${System.currentTimeMillis()}.csv") }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.TableView, null); Text(" خروجی CSV") } }
+        item { OutlinedButton(onClick = { exportBackup.launch("accounting-backup-${System.currentTimeMillis()}.json") }, modifier = Modifier.fillMaxWidth()) { Text("ساخت پشتیبان کامل") } }
+        item { OutlinedButton(onClick = { importBackup.launch(arrayOf("application/json", "text/plain")) }, modifier = Modifier.fillMaxWidth()) { Text("بازیابی از فایل") } }
+    }
+    preview?.let { backup ->
+        AlertDialog(
+            onDismissRequest = { preview = null },
+            title = { Text("پیش‌نمایش بازیابی") },
+            text = { Text("${backup.transactions.size} تراکنش، ${backup.cheques.size} چک، ${backup.people.size} شخص و ${backup.categories.size} دسته. داده فعلی جایگزین می‌شود.") },
+            confirmButton = { Button(onClick = { vm.restore(backup); preview = null }) { Text("تأیید بازیابی") } },
+            dismissButton = { TextButton(onClick = { preview = null }) { Text("لغو") } }
+        )
+    }
 }
